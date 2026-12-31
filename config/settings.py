@@ -1,6 +1,7 @@
 """Configuración del proyecto. Los secretos y lo que cambia por entorno salen de .env."""
 import os
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,6 +26,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "axes",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
     "billing",
     "security",
 ]
@@ -36,6 +39,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "security.middleware.RequireOTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "shared.middleware.ContentSecurityPolicyMiddleware",
@@ -128,6 +133,24 @@ TRUST_PROXY = env_bool("TRUST_PROXY")  # 1 solo detrás de Caddy
 
 AUDIT_LOG_FILE = Path(os.environ.get("AUDIT_LOG_FILE", BASE_DIR / "logs" / "audit.jsonl"))
 BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", BASE_DIR / "backups"))
+
+REQUIRE_2FA = env_bool("REQUIRE_2FA")  # segundo factor para administradores
+MAX_DISCOUNT = Decimal(os.environ.get("MAX_DISCOUNT", "20"))
+
+# Facturación electrónica (datos del emisor)
+SRI = {
+    "environment": os.environ.get("SRI_ENVIRONMENT", "1"),  # 1 pruebas, 2 producción
+    "allow_production": env_bool("SRI_ALLOW_PRODUCTION"),
+    "ruc": os.environ.get("SRI_RUC", ""),
+    "name": os.environ.get("SRI_NAME", ""),
+    "trade_name": os.environ.get("SRI_TRADE_NAME") or os.environ.get("SRI_NAME", ""),
+    "address": os.environ.get("SRI_ADDRESS", ""),
+    "establishment": os.environ.get("SRI_ESTABLISHMENT", "001"),
+    "point": os.environ.get("SRI_POINT", "001"),
+    "accounting": os.environ.get("SRI_ACCOUNTING", "NO"),  # obligado a llevar contabilidad
+    "certificate": os.environ.get("SRI_CERTIFICATE", ""),  # ruta del .p12
+    "password": os.environ.get("SRI_CERTIFICATE_PASSWORD", ""),
+}
 
 LOGGING = {
     "version": 1,
